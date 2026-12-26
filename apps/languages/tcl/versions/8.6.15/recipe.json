@@ -25,7 +25,7 @@
     "command": [
       "sh",
       "-c",
-      "echo \"puts ok\" | ./unix/tclsh"
+      "install_name_tool -change /usr/local/lib/libtcl8.6.dylib \"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh 2>/dev/null || true; echo \"puts ok\" | ./unix/tclsh"
     ],
     "timeout_sec": 30
   },
@@ -38,7 +38,7 @@
       "workload": [
         "sh",
         "-c",
-        "echo \"puts ok\" | ./unix/tclsh"
+        "install_name_tool -change /usr/local/lib/libtcl8.6.dylib \"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh 2>/dev/null || true; echo \"puts ok\" | ./unix/tclsh"
       ]
     }
   }

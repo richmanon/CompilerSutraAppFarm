@@ -20,8 +20,9 @@
   },
   "test": {
     "command": [
-      "./src/bin/psql/psql",
-      "--version"
+      "sh",
+      "-c",
+      "install_name_tool -change /usr/local/pgsql/lib/libpq.5.dylib \"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql 2>/dev/null || true; ./src/bin/psql/psql --version"
     ],
     "timeout_sec": 60
   },
@@ -32,8 +33,9 @@
       "warmup_runs": 0,
       "repeat_runs": 1,
       "workload": [
-        "./src/bin/psql/psql",
-        "--version"
+        "sh",
+        "-c",
+        "install_name_tool -change /usr/local/pgsql/lib/libpq.5.dylib \"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql 2>/dev/null || true; ./src/bin/psql/psql --version"
       ]
     }
   }
