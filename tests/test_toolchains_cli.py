@@ -6,18 +6,39 @@ import sys
 from csfarm.runner_meta import detect_compiler_family, resolve_executable
 
 
-def _compiler_version(cc: str) -> str | None:
-    path = shutil.which(cc)
-    if not path:
-        return None
-    proc = subprocess.run(
-        [path, "--version"], capture_output=True, text=True, timeout=10
+def _run_toolchains():
+    return subprocess.run(
+        [sys.executable, "-m", "csfarm.cli", "toolchains"],
+        capture_output=True,
+        text=True,
     )
-    return (proc.stdout or proc.stderr or "").strip()
+
+
+def _version_cells(output):
+    """Read the Version column of the Rich table, keyed by toolchain ID.
+
+    Rich wraps wide cells across multiple lines, so a row's Version cell is
+    collected line-by-line while tracking the current row ID.
+    """
+    versions = {"clang": [], "gcc": []}
+    current = None
+    for line in output.splitlines():
+        if not line.startswith("│"):
+            continue
+        cells = [c.strip() for c in line.split("│")]
+        if len(cells) < 8:
+            continue
+        id_cell = cells[1]
+        if id_cell:
+            current = id_cell
+        ver_cell = cells[7]  # Version column
+        if current in versions and ver_cell:
+            versions[current].append(ver_cell)
+    return versions
 
 
 def test_toolchains_cli():
-    r = subprocess.run([sys.executable, "-m", "csfarm.cli", "toolchains"], capture_output=True, text=True)
+    r = _run_toolchains()
     assert r.returncode == 0
     assert "Toolchain registry" in r.stdout
     out = r.stdout
@@ -29,11 +50,15 @@ def test_toolchains_cli():
     assert resolve_executable("clang") == shutil.which("clang")
 
 
-def test_toolchain_version():
-    for cc in ("clang", "gcc"):
-        ver = _compiler_version(cc)
-        assert ver, f"{cc} produced no version output"
-        assert re.search(r"\d+\.\d", ver), f"{cc} version not parseable: {ver!r}"
+def test_toolchain_version_column():
+    r = _run_toolchains()
+    assert r.returncode == 0
+    versions = _version_cells(r.stdout)
+    for toolchain in ("clang", "gcc"):
+        joined = " ".join(versions[toolchain])
+        assert re.search(r"\d+\.\d+", joined), (
+            f"{toolchain} Version column has no parseable version: {versions[toolchain]!r}"
+        )
 
 
 def test_detect_compiler_family():
