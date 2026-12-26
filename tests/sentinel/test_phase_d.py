@@ -20,6 +20,26 @@ def test_cli_toolchains():
     res = execute(plan)
     assert assert_exit(res, 0)
 
+
+def test_appfarm_plan():
+    import sys as _sys
+    plan = Plan("appfarm-plan", "appfarm", [_sys.executable, "-m", "csfarm.cli", "plan", "database/sqlite@3.53", "--flags", "baseline"], 0)
+    res = execute(plan)
+    assert assert_exit(res, 0)
+    assert "result_dir" in res["stdout"]
+    assert "resolve_flags" in res["stdout"]
+
+
+def test_appfarm_run():
+    import sys as _sys
+    plan = Plan("appfarm-run", "appfarm", [_sys.executable, "-m", "csfarm.cli", "run", "database/sqlite@3.53", "--flags", "baseline", "--skip-test", "--skip-perf"], 0, timeout=180)
+    res = execute(plan)
+    assert assert_exit(res, 0)
+    assert "result_dir" in res["stdout"]
+    assert "fetch" in res["stdout"]
+    assert "build" in res["stdout"]
+
+
 def test_invalid_command():
     import sys as _sys
     plan = Plan("cli-invalid", "cli", [_sys.executable, "-m", "csfarm.cli", "nope"], 1)
