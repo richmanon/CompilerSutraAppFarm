@@ -10,6 +10,7 @@
     "cflags": [],
     "cxxflags": [],
     "ldflags": [
+      "-Wl,-headerpad_max_install_names",
       "-Wl,-rpath,@loader_path/../../interfaces/libpq"
     ]
   },
@@ -24,7 +25,7 @@
     "command": [
       "sh",
       "-c",
-      "DYLD_INSERT_LIBRARIES=\"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql --version"
+      "install_name_tool -change /usr/local/pgsql/lib/libpq.5.dylib @rpath/libpq.5.dylib ./src/bin/psql/psql 2>/dev/null || true; ./src/bin/psql/psql --version"
     ],
     "timeout_sec": 60
   },
@@ -37,7 +38,7 @@
       "workload": [
         "sh",
         "-c",
-        "DYLD_INSERT_LIBRARIES=\"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql --version"
+        "install_name_tool -change /usr/local/pgsql/lib/libpq.5.dylib @rpath/libpq.5.dylib ./src/bin/psql/psql 2>/dev/null || true; ./src/bin/psql/psql --version"
       ]
     }
   }
