@@ -7,13 +7,12 @@ REPO_ROOT = pathlib.Path(sys_path)
 from csfarm.resolve import FarmSession
 
 
-def test_run_isolation(tmp_path):
-    """Two runs with explicit distinct dirs cannot see each other's artifacts.
+def test_explicit_dir_isolation(tmp_path):
+    """Explicit per-run build_dir/result_dir isolate run artifacts.
 
-    Default FarmSession.run() (no explicit build_dir/result_dir) shares
-    results/run/... and work/... across calls; isolation is opt-in via
-    caller-supplied paths. This test proves the isolation mechanism works
-    when the caller provides distinct per-run directories.
+    FarmSession.run() honors caller-supplied build_dir and result_dir. Two
+    runs with distinct explicit directories cannot see each other's artifacts.
+    This is the isolation mechanism available to callers today.
     """
     cfg = REPO_ROOT / "configs" / "default.yaml"
     session = FarmSession(REPO_ROOT, cfg)
@@ -53,10 +52,10 @@ def test_run_isolation(tmp_path):
 def test_default_run_shares_result_dir():
     """Default run() without explicit paths reuses the same result_dir.
 
-    This documents current behavior: two default-config runs write to the
-    same results/run/.../host directory. Default isolation is a known
-    limitation tracked separately; it is intentionally NOT changed here
-    to avoid altering the farm layout.
+    Two default-config runs write to the same results/run/.../host
+    directory, so a marker written in run 1 IS visible in run 2. Default
+    isolation is a known limitation intentionally left unchanged to avoid
+    altering the farm layout.
     """
     cfg = REPO_ROOT / "configs" / "default.yaml"
     session = FarmSession(REPO_ROOT, cfg)
@@ -78,3 +77,7 @@ def test_default_run_shares_result_dir():
     assert job2.ok
 
     assert job1.result_dir == job2.result_dir
+    (pathlib.Path(job1.result_dir) / "default-shared-marker.txt").write_text(
+        "run1", encoding="utf-8"
+    )
+    assert (pathlib.Path(job2.result_dir) / "default-shared-marker.txt").exists()
