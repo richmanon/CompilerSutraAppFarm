@@ -25,9 +25,12 @@
     "command": [
       "sh",
       "-c",
-      "echo \"puts ok\" | ./unix/tclsh"
+      "echo \"puts ok\" | DYLD_LIBRARY_PATH=unix ./unix/tclsh"
     ],
-    "timeout_sec": 30
+    "timeout_sec": 30,
+    "env": {
+      "DYLD_LIBRARY_PATH": "unix"
+    }
   },
   "perf": {
     "csperf": {
@@ -38,7 +41,7 @@
       "workload": [
         "sh",
         "-c",
-        "echo \"puts ok\" | ./unix/tclsh"
+        "echo \"puts ok\" | DYLD_LIBRARY_PATH=unix ./unix/tclsh"
       ]
     }
   }

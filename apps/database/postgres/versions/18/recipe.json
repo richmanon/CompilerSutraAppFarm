@@ -23,7 +23,10 @@
       "./src/bin/psql/psql",
       "--version"
     ],
-    "timeout_sec": 60
+    "timeout_sec": 60,
+    "env": {
+      "DYLD_LIBRARY_PATH": "src/interfaces/libpq"
+    }
   },
   "perf": {
     "csperf": {
@@ -32,8 +35,9 @@
       "warmup_runs": 0,
       "repeat_runs": 1,
       "workload": [
-        "./src/bin/psql/psql",
-        "--version"
+        "sh",
+        "-c",
+        "DYLD_LIBRARY_PATH=src/interfaces/libpq ./src/bin/psql/psql --version"
       ]
     }
   }
