@@ -9,7 +9,9 @@
     "cxx": "${CXX}",
     "cflags": [],
     "cxxflags": [],
-    "ldflags": []
+    "ldflags": [
+      "-Wl,-rpath,@loader_path/../../interfaces/libpq"
+    ]
   },
   "build": {
     "system": "configure",
@@ -20,8 +22,9 @@
   },
   "test": {
     "command": [
-      "./src/bin/psql/psql",
-      "--version"
+      "sh",
+      "-c",
+      "DYLD_INSERT_LIBRARIES=\"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql --version"
     ],
     "timeout_sec": 60
   },
@@ -32,8 +35,9 @@
       "warmup_runs": 0,
       "repeat_runs": 1,
       "workload": [
-        "./src/bin/psql/psql",
-        "--version"
+        "sh",
+        "-c",
+        "DYLD_INSERT_LIBRARIES=\"$(pwd)/src/interfaces/libpq/libpq.5.dylib\" ./src/bin/psql/psql --version"
       ]
     }
   }

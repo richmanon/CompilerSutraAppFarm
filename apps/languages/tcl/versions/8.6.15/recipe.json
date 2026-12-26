@@ -25,7 +25,7 @@
     "command": [
       "sh",
       "-c",
-      "echo \"puts ok\" | ./unix/tclsh"
+      "echo \"puts ok\" | DYLD_INSERT_LIBRARIES=\"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh"
     ],
     "timeout_sec": 30
   },
@@ -38,7 +38,7 @@
       "workload": [
         "sh",
         "-c",
-        "echo \"puts ok\" | ./unix/tclsh"
+        "echo \"puts ok\" | DYLD_INSERT_LIBRARIES=\"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh"
       ]
     }
   }
