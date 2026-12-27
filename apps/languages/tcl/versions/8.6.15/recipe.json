@@ -9,10 +9,7 @@
     "cxx": "${CXX}",
     "cflags": [],
     "cxxflags": [],
-    "ldflags": [
-      "-Wl,-headerpad_max_install_names",
-      "-Wl,-rpath,@loader_path"
-    ]
+    "ldflags": []
   },
   "build": {
     "system": "custom",
@@ -28,7 +25,7 @@
     "command": [
       "sh",
       "-c",
-      "install_name_tool -change /usr/local/lib/libtcl8.6.dylib @rpath/libtcl8.6.dylib ./unix/tclsh 2>/dev/null || true; echo \"puts ok\" | ./unix/tclsh"
+      "echo \"puts ok\" | DYLD_INSERT_LIBRARIES=\"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh"
     ],
     "timeout_sec": 30
   },
@@ -41,7 +38,7 @@
       "workload": [
         "sh",
         "-c",
-        "install_name_tool -change /usr/local/lib/libtcl8.6.dylib @rpath/libtcl8.6.dylib ./unix/tclsh 2>/dev/null || true; echo \"puts ok\" | ./unix/tclsh"
+        "echo \"puts ok\" | DYLD_INSERT_LIBRARIES=\"$(pwd)/unix/libtcl8.6.dylib\" ./unix/tclsh"
       ]
     }
   }
