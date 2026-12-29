@@ -21,10 +21,10 @@ def run_cli(args, cwd=None, timeout=30, *, env=None):
         args: Command and arguments as a list of strings.
         cwd: Working directory for the command. Defaults to None (inherit caller's cwd).
         timeout: Maximum seconds to wait before terminating. Defaults to 30.
-        env: Optional environment overlay. If None (default), the child inherits
-            os.environ. If a dict, it overlays on top of os.environ: keys in env
-            override matching keys from os.environ. Unrelated parent environment
-            values are still present unless explicitly removed from env.
+        env: Optional isolated environment. If None (default), the child inherits
+            os.environ. If a dict, it replaces os.environ entirely: the child
+            receives exactly the provided mapping (true isolation); no unrelated
+            parent environment values leak through.
     """
     start = time.time()
     proc = None
@@ -32,7 +32,7 @@ def run_cli(args, cwd=None, timeout=30, *, env=None):
     stderr = ""
     status = "failed"
     try:
-        resolved_env = None if env is None else {**os.environ, **env}
+        resolved_env = None if env is None else dict(env)
         proc = subprocess.Popen(
             args,
             stdout=subprocess.PIPE,

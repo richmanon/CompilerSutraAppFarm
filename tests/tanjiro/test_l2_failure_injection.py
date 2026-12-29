@@ -131,11 +131,15 @@ def test_env_none_preserves_inheritance():
     assert r["stdout"].strip() != ""
 
 
-def test_env_does_not_leak_absent_variables():
-    """Variables neither in parent env nor in overlay are absent from child."""
-    r = run_cli(
-        [sys.executable, "-c", "import os; print(os.environ.get('TANJIRO_ABSENT_VAR', 'MISSING'))"],
-        env={"OTHER_VAR": "val"},
-    )
-    assert r["status"] == "ok"
-    assert r["stdout"].strip() == "MISSING"
+def test_env_does_not_leak_parent_variables():
+    """Isolated env does not leak unrelated parent environment values."""
+    os.environ["TANJIRO_PARENT_ONLY"] = "secret_value"
+    try:
+        r = run_cli(
+            [sys.executable, "-c", "import os; print(os.environ.get('TANJIRO_PARENT_ONLY', 'MISSING'))"],
+            env={"OTHER_VAR": "val"},
+        )
+        assert r["status"] == "ok"
+        assert r["stdout"].strip() == "MISSING"
+    finally:
+        del os.environ["TANJIRO_PARENT_ONLY"]
