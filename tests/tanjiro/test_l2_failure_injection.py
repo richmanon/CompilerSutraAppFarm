@@ -92,3 +92,50 @@ def test_timeout_kills_grandchild_process(tmp_path):
         raise AssertionError(f"grandchild process {gc_pid} survived timeout")
     except ProcessLookupError:
         pass  # Good — grandchild was killed
+
+
+def test_env_inherited_by_default():
+    """Default env=None inherits the parent environment (e.g. PATH)."""
+    r = run_cli([sys.executable, "-c", "import os; print(os.environ.get('PATH', ''))"])
+    assert r["status"] == "ok"
+    assert r["stdout"].strip() != ""
+
+
+def test_env_overlay_adds_variable():
+    """env overlay adds a new variable visible to the child process."""
+    r = run_cli(
+        [sys.executable, "-c", "import os; print(os.environ.get('TANJIRO_TEST_VAR', 'MISSING'))"],
+        env={"TANJIRO_TEST_VAR": "hello"},
+    )
+    assert r["status"] == "ok"
+    assert r["stdout"].strip() == "hello"
+
+
+def test_env_overlay_overrides_parent():
+    """env overlay overrides matching parent environment variables."""
+    r = run_cli(
+        [sys.executable, "-c", "import os; print(os.environ.get('PATH', ''))"],
+        env={"PATH": "/custom/override/path"},
+    )
+    assert r["status"] == "ok"
+    assert r["stdout"].strip() == "/custom/override/path"
+
+
+def test_env_none_preserves_inheritance():
+    """env=None explicitly preserves parent environment inheritance."""
+    r = run_cli(
+        [sys.executable, "-c", "import os; print(os.environ.get('PATH', ''))"],
+        env=None,
+    )
+    assert r["status"] == "ok"
+    assert r["stdout"].strip() != ""
+
+
+def test_env_does_not_leak_absent_variables():
+    """Variables neither in parent env nor in overlay are absent from child."""
+    r = run_cli(
+        [sys.executable, "-c", "import os; print(os.environ.get('TANJIRO_ABSENT_VAR', 'MISSING'))"],
+        env={"OTHER_VAR": "val"},
+    )
+    assert r["status"] == "ok"
+    assert r["stdout"].strip() == "MISSING"

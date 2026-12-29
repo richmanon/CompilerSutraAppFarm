@@ -14,19 +14,32 @@ def _decode(value):
     return value
 
 
-def run_cli(args, cwd=None, timeout=30):
+def run_cli(args, cwd=None, timeout=30, *, env=None):
+    """Run a command and capture its result.
+
+    Args:
+        args: Command and arguments as a list of strings.
+        cwd: Working directory for the command. Defaults to None (inherit caller's cwd).
+        timeout: Maximum seconds to wait before terminating. Defaults to 30.
+        env: Optional environment overlay. If None (default), the child inherits
+            os.environ. If a dict, it overlays on top of os.environ: keys in env
+            override matching keys from os.environ. Unrelated parent environment
+            values are still present unless explicitly removed from env.
+    """
     start = time.time()
     proc = None
     stdout = ""
     stderr = ""
     status = "failed"
     try:
+        resolved_env = None if env is None else {**os.environ, **env}
         proc = subprocess.Popen(
             args,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
             cwd=cwd,
+            env=resolved_env,
             start_new_session=True,
         )
         try:
