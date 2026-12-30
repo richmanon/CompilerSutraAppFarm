@@ -107,3 +107,29 @@ def test_cache_per_artifact_isolation(tmp_path):
     assert pa != pb
     assert pa.read_bytes() == b"artifact-a"
     assert pb.read_bytes() == b"artifact-b"
+
+
+def test_cache_reuse_checks_stored_checksum_without_expected(tmp_path):
+    cache = FetchCache(tmp_path / "cache")
+    src = tmp_path / "source.txt"
+    _write(src, b"hello cache")
+    url = src.as_uri()
+    p = cache.fetch(url)
+    assert p.read_bytes() == b"hello cache"
+    # Tamper with the published artifact; the stored checksum must detect it.
+    p.write_bytes(b"tampered")
+    p2 = cache.fetch(url)
+    assert p2.read_bytes() == b"hello cache"
+    assert sha256_file(p2) == sha256_file(src)
+
+
+def test_cache_missing_stored_checksum_redownloads(tmp_path):
+    cache = FetchCache(tmp_path / "cache")
+    src = tmp_path / "source.txt"
+    _write(src, b"hello cache")
+    url = src.as_uri()
+    cache.fetch(url)
+    # Remove the stored checksum; reuse must be refused and the file re-verified.
+    cache._checksum_path(url).unlink()
+    p2 = cache.fetch(url)
+    assert p2.read_bytes() == b"hello cache"

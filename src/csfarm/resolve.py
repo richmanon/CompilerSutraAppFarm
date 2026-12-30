@@ -701,6 +701,7 @@ class FarmSession:
                 "recipe": recipe,
                 "recipe_dir": str(app.versions_dir() / version),
                 "source_dir": str(source_dir),
+                "archive_cache_dir": str(self.root / self.defaults.farm.cache_root / "archive"),
                 "build_dir": str(build_dir),
                 "skip_test": skip_test,
                 "skip_perf": skip_perf,

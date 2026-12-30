@@ -114,7 +114,7 @@ def test_owner_metadata_written(tmp_path):
 
 def _make_owned_dir(created_at=None):
     """Create a temp dir with owner metadata, controllable created_at."""
-    d = pathlib.Path(tempfile.mkdtemp(prefix="tanjiro-test-"))
+    d = pathlib.Path(tempfile.mkdtemp(prefix="tanjiro-test-")).resolve()
     meta = {
         "id": "testid",
         "prefix": "tanjiro-",
@@ -130,6 +130,10 @@ def test_recover_stale_workspaces_removes_old():
     """Stale owned workspaces older than max_age_seconds are removed."""
     fresh = _make_owned_dir()
     stale = _make_owned_dir(created_at=time.time() - 7200)  # 2 hours ago
+    # Simulate a dead owning process so recovery is allowed to remove it.
+    meta = json.loads((stale / OWNER_FILE).read_text(encoding="utf-8"))
+    meta["pid"] = 999999
+    (stale / OWNER_FILE).write_text(json.dumps(meta), encoding="utf-8")
     try:
         removed = recover_stale_workspaces(max_age_seconds=3600)
         assert str(stale) in removed
@@ -137,6 +141,17 @@ def test_recover_stale_workspaces_removes_old():
         assert fresh.exists()
     finally:
         cleanup_workspace(fresh)
+
+
+def test_recover_stale_workspaces_keeps_live_owner():
+    """A stale workspace whose owning process is still alive is not removed."""
+    d = _make_owned_dir(created_at=time.time() - 7200)
+    try:
+        removed = recover_stale_workspaces(max_age_seconds=3600)
+        assert str(d) not in removed
+        assert d.exists()
+    finally:
+        cleanup_workspace(d)
 
 
 def test_recover_stale_workspaces_keeps_fresh():

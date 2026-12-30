@@ -84,11 +84,21 @@ class FetchCache:
         return self._artifact_dir(url) / ".sha256"
 
     def _verify(self, path: Path, expected: str | None) -> bool:
-        if expected is None:
-            return path.exists()
         if not path.exists():
             return False
-        return sha256_file(path) == expected
+        if expected is not None:
+            return sha256_file(path) == expected
+        # No caller checksum: verify against the stored checksum if present.
+        cp = self._checksum_path_for(path)
+        if cp.exists():
+            try:
+                return sha256_file(path) == cp.read_text(encoding="utf-8").strip()
+            except OSError:
+                return False
+        return False
+
+    def _checksum_path_for(self, published: Path) -> Path:
+        return published.parent / ".sha256"
 
     def _recover_interrupted(self, url: str) -> None:
         sp = self._staging_path(url)

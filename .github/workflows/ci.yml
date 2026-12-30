@@ -28,7 +28,7 @@ jobs:
           pip install -e '.[dev]'
 
       - name: Ruff
-        run: ruff check src tests
+        run: ruff check tanjiro src tests
 
       - name: Pytest
         run: pytest -q -m "not integration"
@@ -45,6 +45,29 @@ jobs:
   # Tanjiro isolation/concurrency/lifecycle suite (L0-L4) as its own check.
   tanjiro:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          pip install -e '.[dev]'
+
+      - name: Tanjiro Ruff
+        run: ruff check tanjiro
+
+      - name: Tanjiro tests
+        run: pytest -q tests/tanjiro
+
+
+  # Tanjiro process-group behavior on macOS (retested).
+  tanjiro-macos:
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

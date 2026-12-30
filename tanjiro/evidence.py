@@ -154,7 +154,7 @@ class QualityEvidence:
             per_item[item_id] = entry
             counts[status.value] += 1
         total = sum(counts.values())
-        overall = "PASS" if counts["FAIL"] == 0 and counts["MISSING"] == 0 else "FAIL"
+        overall = "PASS" if counts["PASS"] == total and total > 0 else "FAIL"
         return {
             "items": per_item,
             "summary": {

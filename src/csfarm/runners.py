@@ -38,31 +38,36 @@ def _run(
     timeout: int | None = None,
     log_path: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    merged = {**os.environ, **env}
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=str(cwd),
-            env=merged,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            timeout=timeout,
-            check=False,
+    import sys
+    from pathlib import Path
+
+    _repo_root = Path(__file__).resolve().parents[2]
+    if str(_repo_root) not in sys.path:
+        sys.path.insert(0, str(_repo_root))
+    from tanjiro.runner import run_cli
+
+    res = run_cli(
+        cmd,
+        cwd=str(cwd),
+        timeout=timeout if timeout is not None else 1800,
+        max_output=None,
+        log_path=log_path,
+        env=env,
+        isolated=False,
+        write_default_log=False,
+    )
+    if res["status"] == "timeout":
+        raise subprocess.TimeoutExpired(
+            cmd, timeout, output=res["stdout"], stderr=res["stderr"]
         )
-    except FileNotFoundError as exc:
-        proc = subprocess.CompletedProcess(cmd, 127, stdout="", stderr=str(exc))
-    except OSError as exc:
-        proc = subprocess.CompletedProcess(cmd, 127, stdout="", stderr=str(exc))
-    if log_path is not None:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("a", encoding="utf-8") as fh:
-            fh.write(
-                f"$ {' '.join(cmd)}\ncwd={cwd}\nexit={proc.returncode}\n\n"
-                f"--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}\n\n"
-            )
-    return proc
+    rc = res["exit_code"]
+    if rc is None:
+        rc = 127 if res["status"] != "ok" else 0
+    if res["status"] != "ok" and rc == 0:
+        rc = 1
+    return subprocess.CompletedProcess(
+        cmd, rc, stdout=res["stdout"], stderr=res["stderr"]
+    )
 
 
 def _expand(cmd: list[str], env: dict[str, str]) -> list[str]:
@@ -367,16 +372,16 @@ class FetchStage(Stage):
                     )
                 if source_dir.exists():
                     shutil.rmtree(source_dir)
-                archive = source_dir.parent / f"{source_dir.name}.archive"
-                proc = _run(
-                    ["curl", "-fsSL", "-o", str(archive), url],
-                    cwd=source_dir.parent,
-                    env={},
-                    timeout=1800,
-                    log_path=log,
+                from tanjiro.cache import FetchCache
+
+                archive_cache_dir = Path(
+                    ctx.extras.get("archive_cache_dir", source_dir.parents[3] / "archive")
                 )
-                if proc.returncode != 0:
-                    return StageResult(self.name, StageStatus.FAILED, f"download failed: {proc.stderr[-400:]}")
+                archive_cache = FetchCache(archive_cache_dir)
+                try:
+                    archive = archive_cache.fetch(url)
+                except Exception as exc:
+                    return StageResult(self.name, StageStatus.FAILED, f"download failed: {exc}")
                 digest = sha256_file(archive)
                 extract_dir = source_dir.parent / f"{source_dir.name}.extract"
                 if extract_dir.exists():
@@ -411,7 +416,6 @@ class FetchStage(Stage):
                 marker.write_text(url + "\n", encoding="utf-8")
                 sha_marker = source_dir / ".csfarm_archive_sha256"
                 sha_marker.write_text(digest + "\n", encoding="utf-8")
-                archive.unlink(missing_ok=True)
                 ctx.extras["source_checksum"] = digest
                 ctx.work_dir = str(source_dir)
                 ctx.extras["src_dir"] = str(source_dir)

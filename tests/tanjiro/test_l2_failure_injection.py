@@ -135,10 +135,13 @@ def test_log_path_writes_full_output(tmp_path):
     assert big in content  # full output preserved in log
     assert "truncated_stdout=True" in content
 
-def test_log_path_none_by_default():
-    """log_path defaults to None and is returned as None."""
+def test_log_path_default_writes_full_log():
+    """When no log_path is passed, a full log is still written by default."""
     r = run_cli([sys.executable, "-c", "print('hi')"])
-    assert r["log_path"] is None
+    assert r["log_path"] is not None
+    content = open(r["log_path"]).read()
+    assert "hi" in content
+    assert "status=ok" in content
 
 def test_truncation_metadata_on_timeout():
     """Truncation metadata is recorded even on timeout."""
