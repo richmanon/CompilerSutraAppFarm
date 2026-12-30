@@ -11,8 +11,10 @@ aggregate result:
 - F: Concurrent recipe execution.
 
 Each item reports independently with one of PASS, FAIL, MISSING, NOT_RUN. An
-item whose test module is missing is MISSING (never PASS). The aggregate
-remains backward-compatible with the existing green/red score shape.
+item whose test module is missing is MISSING (never PASS). An item that was
+never executed stays NOT_RUN and counts as red for backward-compatible scoring,
+so green + red always equals total. The overall result is PASS only when every
+item has been executed and passed.
 """
 
 from __future__ import annotations
@@ -125,10 +127,8 @@ class QualityEvidence:
     def _resolve_status(self, item_id: str) -> EvidenceStatus:
         item = self.items[item_id]
         # A missing test module can never produce PASS; it is MISSING.
-        if not _test_exists(item.test_module):
+        if not item.test_module or not _test_exists(item.test_module):
             return EvidenceStatus.MISSING
-        if item.status == EvidenceStatus.NOT_RUN:
-            return EvidenceStatus.NOT_RUN
         return item.status
 
     def aggregate(self) -> dict[str, Any]:
@@ -140,7 +140,7 @@ class QualityEvidence:
             "summary": {"pass","fail","missing","not_run","total"},
             "overall": "PASS"|"FAIL",
             "green": <count of PASS>,   # backward-compatible
-            "red": <count of FAIL>,     # backward-compatible
+            "red": <count of non-PASS>,  # FAIL + NOT_RUN + MISSING, so green+red==total
             "total": <count>,
           }
         """
@@ -154,7 +154,11 @@ class QualityEvidence:
             per_item[item_id] = entry
             counts[status.value] += 1
         total = sum(counts.values())
-        overall = "PASS" if counts["PASS"] == total and total > 0 else "FAIL"
+        # Overall is PASS only when every item was executed and passed.
+        overall = "PASS" if total > 0 and counts["PASS"] == total else "FAIL"
+        # Backward-compatible scoring: anything that is not a confirmed PASS is red,
+        # so green + red always equals total and never-run checks are never hidden.
+        red = counts["FAIL"] + counts["NOT_RUN"] + counts["MISSING"]
         return {
             "items": per_item,
             "summary": {
@@ -165,8 +169,7 @@ class QualityEvidence:
                 "total": total,
             },
             "overall": overall,
-            # Backward-compatible aggregate fields.
             "green": counts["PASS"],
-            "red": counts["FAIL"],
+            "red": red,
             "total": total,
         }

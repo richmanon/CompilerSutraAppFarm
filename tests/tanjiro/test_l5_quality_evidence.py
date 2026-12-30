@@ -44,11 +44,60 @@ def test_aggregate_backward_compatible():
     ev.record("A", EvidenceStatus.PASS)
     ev.record("B", EvidenceStatus.FAIL)
     ev.record("C", EvidenceStatus.PASS)
+    # D, E, F remain NOT_RUN and count as red so green + red == total.
     agg = ev.aggregate()
     assert "green" in agg and "red" in agg and "total" in agg
     assert agg["green"] == 2
+    assert agg["red"] == 4  # B (fail) + D, E, F (not run)
+    assert agg["total"] == 6
+    assert agg["green"] + agg["red"] == agg["total"]
+
+
+def test_all_not_run_yields_fail_overall():
+    """Never-run checks must never surface as an overall PASS."""
+    ev = QualityEvidence()
+    agg = ev.aggregate()
+    assert agg["summary"]["not_run"] == 6
+    assert agg["green"] == 0
+    assert agg["red"] == 6
+    assert agg["green"] + agg["red"] == agg["total"]
+    assert agg["overall"] == "FAIL"
+
+
+def test_all_pass_yields_pass_overall():
+    """When every item is recorded PASS and every test module exists, overall PASS."""
+    ev = QualityEvidence()
+    for item_id in ev.items:
+        ev.record(item_id, EvidenceStatus.PASS, "ran and passed")
+    agg = ev.aggregate()
+    assert agg["overall"] == "PASS"
+    assert agg["green"] == 6
+    assert agg["red"] == 0
+
+
+def test_default_never_run_is_fail_overall():
+    """Recording nothing leaves every item NOT_RUN, so overall must be FAIL."""
+    ev = QualityEvidence()
+    agg = ev.aggregate()
+    assert agg["summary"]["not_run"] == 6
+    assert agg["green"] == 0
+    assert agg["red"] == 6
+    assert agg["green"] + agg["red"] == agg["total"]
+    assert agg["overall"] == "FAIL"
+
+
+def test_missing_test_module_is_missing_not_pass():
+    ev = QualityEvidence()
+    # Every item executes and passes; then A's test module disappears, so A
+    # must drop to MISSING (never PASS) while B–F stay PASS.
+    for item_id in ev.items:
+        ev.record(item_id, EvidenceStatus.PASS, "ran and passed")
+    ev.items["A"].test_module = "tests/tanjiro/does_not_exist.py"
+    agg = ev.aggregate()
+    assert agg["items"]["A"]["status"] == "MISSING"
+    assert agg["summary"]["missing"] == 1
     assert agg["red"] == 1
-    assert agg["total"] == 6  # all six items present
+    assert agg["overall"] == "FAIL"
 
 
 def test_aggregate_summary_counts():

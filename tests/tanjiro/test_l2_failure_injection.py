@@ -139,7 +139,8 @@ def test_log_path_default_writes_full_log():
     """When no log_path is passed, a full log is still written by default."""
     r = run_cli([sys.executable, "-c", "print('hi')"])
     assert r["log_path"] is not None
-    content = open(r["log_path"]).read()
+    with open(r["log_path"], encoding="utf-8") as fh:
+        content = fh.read()
     assert "hi" in content
     assert "status=ok" in content
 

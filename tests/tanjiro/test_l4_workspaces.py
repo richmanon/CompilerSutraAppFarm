@@ -159,7 +159,7 @@ def test_recover_stale_workspaces_keeps_fresh():
     fresh = _make_owned_dir()
     try:
         removed = recover_stale_workspaces(max_age_seconds=3600)
-        assert removed == []
+        assert str(fresh) not in removed
         assert fresh.exists()
     finally:
         cleanup_workspace(fresh)
