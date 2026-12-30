@@ -122,7 +122,18 @@ class QualityEvidence:
         return item
 
     def item(self, item_id: str) -> EvidenceItem | None:
-        return self.items.get(item_id)
+        item = self.items.get(item_id)
+        if item is None:
+            return None
+        status = self._resolve_status(item_id)
+        # Each item reports on its own: a missing test module forces MISSING
+        # even when the caller recorded PASS. Return a resolved copy so the
+        # stored claim is preserved but the reported status is honest.
+        if status != item.status:
+            return EvidenceItem(
+                item.id, item.name, status, item.detail, item.test_module, item.evidence_path
+            )
+        return item
 
     def _resolve_status(self, item_id: str) -> EvidenceStatus:
         item = self.items[item_id]

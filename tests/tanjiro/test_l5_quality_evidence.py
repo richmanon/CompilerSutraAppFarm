@@ -75,28 +75,35 @@ def test_all_pass_yields_pass_overall():
     assert agg["red"] == 0
 
 
-def test_default_never_run_is_fail_overall():
-    """Recording nothing leaves every item NOT_RUN, so overall must be FAIL."""
+def test_only_a_pass_rest_unrun_is_fail_overall():
+    """Marking a single item PASS while the rest are unrun must not pass overall."""
     ev = QualityEvidence()
+    ev.record("A", EvidenceStatus.PASS, "ran and passed")
     agg = ev.aggregate()
-    assert agg["summary"]["not_run"] == 6
-    assert agg["green"] == 0
-    assert agg["red"] == 6
+    assert agg["summary"]["pass"] == 1
+    assert agg["summary"]["not_run"] == 5
+    assert agg["green"] == 1
+    assert agg["red"] == 5
     assert agg["green"] + agg["red"] == agg["total"]
     assert agg["overall"] == "FAIL"
 
 
-def test_missing_test_module_is_missing_not_pass():
+def test_item_reports_missing_when_test_module_missing():
+    """Each item reports on its own: a missing test module forces item-level MISSING."""
     ev = QualityEvidence()
-    # Every item executes and passes; then A's test module disappears, so A
-    # must drop to MISSING (never PASS) while B–F stay PASS.
-    for item_id in ev.items:
-        ev.record(item_id, EvidenceStatus.PASS, "ran and passed")
+    ev.record("A", EvidenceStatus.PASS, "claimed without running")
     ev.items["A"].test_module = "tests/tanjiro/does_not_exist.py"
+    reported = ev.item("A")
+    assert reported is not None
+    assert reported.status == EvidenceStatus.MISSING
+    # The stored claim is preserved, but the honest reported status is MISSING.
+    assert ev.items["A"].status == EvidenceStatus.PASS
     agg = ev.aggregate()
     assert agg["items"]["A"]["status"] == "MISSING"
     assert agg["summary"]["missing"] == 1
-    assert agg["red"] == 1
+    assert agg["summary"]["not_run"] == 5
+    assert agg["red"] == 6
+    assert agg["green"] == 0
     assert agg["overall"] == "FAIL"
 
 
