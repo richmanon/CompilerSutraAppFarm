@@ -1,8 +1,8 @@
 {
-  "version": "1.23",
+  "version": "1.13",
   "source": {
     "url": "https://github.com/google/leveldb.git",
-    "ref": "1.23"
+    "ref": "748539c183453bdeaff1eb0da8ccf5adacb796e7"
   },
   "toolchain": {
     "cc": "${CC}",
